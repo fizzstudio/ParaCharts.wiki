@@ -30,4 +30,7 @@ Radial charts implement a very basic multi-layered navigation space. `RadialChar
 For convenience, the current `NavNode` is also stored in the `ParaStore`, allowing changes to it to be observed and responded to.
 The data layer does so by implementing the `storeDidChange()` method and watching for changes to the `navNode` property. It then makes visitation announcements and produces sonification output depending on the type of node navigated to.
 
+## Navigation vs focus
+The nav-map is entirely orthogonal to the focus mechanism. At present, navigating to a `NavNode` does NOT set the view focus on any datapoint view referenced by the node. This is a key difference in behavior from the previous navigation mechanism. Currently, view focus plays no role in navigating the chart.
+
 
