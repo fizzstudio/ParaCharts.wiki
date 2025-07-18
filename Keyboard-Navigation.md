@@ -14,6 +14,7 @@ Each `NavNode` has a type, currently one of `top`, `series`, `chord`, or `datapo
 - `right` 
 - `in` 
 - `out`
+
 These directions correspond to keyboard hotkeys allowing the user to navigate the chart, by default the arrow keys, and `Shift-Up/Down` for `out` and `in`.
 
 Typically, `up`, `down`, `left`, and `right` are intended for navigation within a layer (which is the case for normal line and bar charts), with `in` and `out` being reserved for moving between layers for chart types with a hierarchical structure (at present, only pastry charts, and only in a very basic way).
