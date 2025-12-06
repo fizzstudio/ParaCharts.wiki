@@ -270,9 +270,3 @@ So maybe **+150–250 lines of code** and, more importantly, a more complex ment
 * Authors now need to understand control flow and conditions.
 * Parser and runtime both get more complicated; debugging bad `when` logic is harder.
 
----
-
-If you want, next step I can:
-
-1. Sketch the exact EBNF for a tiny `when` subset (only equality on a few known fields), and
-2. Show how to extend the *current* lexer/parser with the minimal changes to support that — without over-engineering a full expression language.
