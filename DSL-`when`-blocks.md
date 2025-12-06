@@ -270,3 +270,168 @@ So maybe **+150–250 lines of code** and, more importantly, a more complex ment
 * Authors now need to understand control flow and conditions.
 * Parser and runtime both get more complicated; debugging bad `when` logic is harder.
 
+
+--
+
+## Attribute values only, no URL-safe syntax
+
+If `when { ... }` is only allowed in **attribute values** (e.g. `data-para-enter="..."`) and **never** in URLs, then:
+
+1. **Language / parser complexity stays basically the same.**
+2. **Transport / encoding complexity drops a lot.**
+
+Let’s split that out.
+
+---
+
+## 1. What doesn’t change (still “full” complexity)
+
+Even if `when` is only allowed in attributes, you still need all the structural bits:
+
+1. **New syntax + AST:**
+
+   1. `when` keyword
+   2. `(` condition `)`
+   3. `{ ... }` block
+   4. Nested list of actions inside the block
+
+   You’re still going from:
+
+   ```ts
+   type RootNode = ParaAction[];
+   ```
+
+   to something like:
+
+   ```ts
+   type Statement = ParaAction | WhenBlock;
+
+   interface WhenBlock {
+     kind: 'when';
+     condition: Condition;
+     actions: Statement[]; // or ParaAction[] if you forbid nested whens
+   }
+   ```
+
+2. **Lexer changes still needed:**
+
+   * Tokens: `when`, `lbrace` `{`, `rbrace` `}`, maybe `equals` `=`.
+   * Handling them properly (and optionally tracking brace depth if you want smarter separators).
+
+3. **Parser changes still needed:**
+
+   * Add `parseStatement`, `parseWhenBlock`, `parseBlock`, `parseCondition`.
+   * Top-level becomes a list of `Statement`s instead of just `ParaAction[]`.
+
+4. **Executor changes still needed:**
+
+   * Execute `WhenBlock`s conditionally based on a runtime context (e.g. `direction`, `stepIndex`, etc.).
+
+So in terms of **core DSL complexity**, restricting `when` to attributes doesn’t buy you much. You’re still introducing control flow and block structure.
+
+---
+
+## 2. What *does* get simpler if `when` is attribute-only
+
+Where it *really* helps is avoiding the mess of cramming block syntax into URL-safe strings.
+
+If `when` is **attribute-only**:
+
+1. **No need to make `{}`, `()`, `when`, `=` URL-safe.**
+
+   * You don’t have to design a “URL-flavored version” of `when` blocks.
+   * You avoid weird constructs like `when::direction='down'{...}` or percent-encoding a ton of characters.
+   * Authors can write nice, readable blocks in attributes:
+
+     ```html
+     <div
+       data-para-enter="
+         when(direction='down') {
+           getSeries::revenue.highlight
+         }
+         when(direction='up') {
+           getSeries::revenue.dim
+         }
+       "
+     ></div>
+     ```
+
+2. **You can keep URLs on the simple grammar.**
+
+   * For URLs, you only support the **chain-only** subset:
+
+     ```txt
+     getSeries::A.getPoint::7.highlight
+     ```
+
+   * No `when`, no `{}`, no multiline, no control flow.
+
+   * That means you:
+
+     1. Avoid escaping nightmares in links.
+     2. Keep URL parsing fast and predictable.
+
+3. **You can enforce this with a simple “mode” flag.**
+
+   Something like:
+
+   ```ts
+   type ParseMode = 'simple' | 'full';
+
+   export function parseActionList(source: string, mode: ParseMode = 'full'): Statement[] {
+     const tokens = lexParaActions(source, mode);
+     // in 'simple' mode: lexer refuses 'when', '{', '}', etc.
+     // in 'full' mode: full grammar, including when-blocks
+   }
+   ```
+
+   * When parsing **URL params**, call `parseActionList(str, 'simple')`.
+
+     * If the string contains `when` / `{` / `}`, you throw a `ParseError`.
+   * When parsing **attributes**, call `parseActionList(str, 'full')`.
+
+     * Allow and parse `when` blocks.
+
+   That way you don’t have two totally separate parsers, just one parser with two “profiles”.
+
+---
+
+## 3. Mental model for authors
+
+Keeping `when` out of URLs also simplifies how people think:
+
+1. **Simple rule of thumb for authors:**
+
+   * *URLs*: “just call methods and chain them.”
+   * *Attributes*: “you can also do more advanced stuff like conditionals / blocks.”
+
+2. **No half-baked “URL-safe `when` syntax”.**
+
+   * You avoid inventing strange encodings for braces or conditions.
+
+---
+
+## 4. Net “complexity cost” summary
+
+If you add `when` **only in attributes**:
+
+1. **You still pay the full “language complexity” cost:**
+
+   1. New tokens (`when`, `{`, `}`, maybe `=`).
+   2. New AST node `WhenBlock`.
+   3. New parser functions (`parseStatement`, `parseWhenBlock`, etc.).
+   4. Condition evaluation + runtime context in your executor.
+
+2. **You save on “URL transport and tooling” complexity:**
+
+   1. No need to support `when` in the URL-safe mini-grammar.
+   2. Cleaner separation: URL grammar can stay super simple (just chains + args).
+   3. Easier to reason about debugging and error messages per-context.
+
+So: limiting `when` to attribute values **doesn’t really reduce the parser/executor work**, but it **does** keep your URL side much simpler and avoids designing a second, weirdly-encoded “URL version” of the same language.
+
+If you want, I can sketch:
+
+1. The minimal **extended AST** (`Statement`, `WhenBlock`, `Condition`), and
+2. A small diff on your current parser to support a `mode: 'simple' | 'full'` toggle, so URLs get the simple grammar and attributes get `when`-blocks.
+
