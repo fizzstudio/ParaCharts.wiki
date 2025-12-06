@@ -430,8 +430,3 @@ If you add `when` **only in attributes**:
 
 So: limiting `when` to attribute values **doesn’t really reduce the parser/executor work**, but it **does** keep your URL side much simpler and avoids designing a second, weirdly-encoded “URL version” of the same language.
 
-If you want, I can sketch:
-
-1. The minimal **extended AST** (`Statement`, `WhenBlock`, `Condition`), and
-2. A small diff on your current parser to support a `mode: 'simple' | 'full'` toggle, so URLs get the simple grammar and attributes get `when`-blocks.
-
