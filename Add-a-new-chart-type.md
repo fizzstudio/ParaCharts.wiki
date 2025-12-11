@@ -2,8 +2,11 @@
 
 ## Outside ParaChart
 
-1. Add chart type to manifest schema in `ParaManifest`
-  - TODO (@simonvarey): add details
+1. Add the new chart type to the manifest schema in `ParaManifest`
+  - a. Add the name of the chart type to the manifest JSON schema in the file `./schema/manifest.schema.json`. The relevant field is `$defs.dataset.properties.type.enum`
+  - b. Run `npm run build:types`. This converts the manifest JSON schema into the TypeScript file `./lib/manifest.ts`, which contains type definitions for all the manifest types. Note that this must 
+  - c. Add the chart to its appropriate family in `CHART_FAMILY_MAP` in `./lib/chart_types.ts`. The only rule with chart families at the moment is that every chart type member of a family must be able to use the same datasets (e.g. bar charts and lollipop charts can use the same datasets, so they are in the same family). It may be necessary to add a new family for the new chart type. (TODO @simonvarey: Document how to add a new chart type family).
+  - d. Build the module with `npm run build` and then publish it.
 2. Add chart type to `Jimerator`
   - TODO (@simonvarey): add details
 3. Upgrade relevant modules in `ParaModel`
