@@ -8,7 +8,7 @@
   - c. Add the chart to its appropriate family in `CHART_FAMILY_MAP` in `./lib/chart_types.ts`. The only rule with chart families at the moment is that every chart type member of a family must be able to use the same datasets (e.g. bar charts and lollipop charts can use the same datasets, so they are in the same family). It may be necessary to add a new family for the new chart type. (TODO @simonvarey: Document how to add a new chart type family).
   - d. Build the module with `npm run build` and then publish it.
 ### 2. Add chart type to `Jimerator`
-  - TODO (@simonvarey): add details
+  - see https://github.com/fizzstudio/jimerator/issues/7
 ### 3. Upgrade relevant modules in `ParaModel`
 ### 4. Add chart type summaries in `ParaSummary`
   - TODO (@simonvarey): add details
